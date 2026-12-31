@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta Barrio · ELE A1–A2</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & ESTÉTICA HUD URBANO NOCTURNO / ATARDECER (WCAG AA)
+       ===================================================================== */
+    :root {
+      --bg-night: #110D1F;
+      --surface-card: #1C1635;
+      --surface-elevated: #261E47;
+      --surface-deep: #15102A;
+
+      --grad-sunset: linear-gradient(90deg, #FF4D8D 0%, #FF8A4C 52%, #FBBF24 100%);
+      --accent-focus: #38BDF8;
+      --accent-pink: #FF4D8D;
+      --accent-orange: #FF8A4C;
+      --accent-amber: #FBBF24;
+      --accent-mint: #34D399;
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #A8B7CC;
+
+      --border-subtle: rgba(248, 250, 252, 0.16);
+      --border-hud: rgba(56, 189, 248, 0.34);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+
+      --font-base: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --shadow-card: 0 16px 38px rgba(5, 3, 12, 0.6);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 18px; /* Base >= 18 px garantizada */
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-base);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text-primary);
+      background-color: var(--bg-night);
+      background-image:
+        radial-gradient(circle at 16% 6%, rgba(255, 77, 141, 0.13), transparent 40%),
+        radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.11), transparent 44%),
+        linear-gradient(rgba(248, 250, 252, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(248, 250, 252, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      overflow-x: hidden;
+    }
+
+    /* Enlace de salto accesible */
+    .skip-link {
+      position: fixed;
+      top: -120px;
+      left: 1rem;
+      z-index: 200;
+      padding: 0.7rem 1.15rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 2px solid var(--accent-focus);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 1rem;
+    }
+
+    /* Foco visible de alto contraste en todos los controles */
+    :focus-visible {
+      outline: 3px solid var(--accent-focus);
+      outline-offset: 3px;
+    }
+
+    /* Barra superior fina con degradado de atardecer */
+    .sunset-bar {
+      height: 5px;
+      width: 100%;
+      background: var(--grad-sunset);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    /* =====================================================================
+       JERARQUÍA TIPOGRÁFICA HUD (MAYÚSCULAS + TRACKING SOLO EN ETIQUETAS Y
+       TÍTULOS CORTOS; CUERPO SIEMPRE SANS-SERIF LIMPIA >= 18 PX)
+       ===================================================================== */
+    .hud-kicker,
+    .eyebrow,
+    .mission-tag,
+    .turn-badge,
+    .stamp-status,
+    .chat-speaker,
+    .brand-badge,
+    .hud-route-label,
+    .unlock-kicker {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hud-short-title {
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+    }
+
+    /* Cabecera compacta */
+    .topbar {
+      width: min(1160px, 94vw);
+      margin: 0 auto;
+      padding: 1rem 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+    }
+
+    .brand-name {
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #110D1F;
+      background: var(--accent-amber);
+    }
+
+    .nav-states {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      color: var(--text-secondary);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-pill);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-primary);
+      border-color: rgba(248, 250, 252, 0.38);
+    }
+
+    .nav-btn[aria-current="page"] {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border-color: var(--accent-focus);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Contenedor principal */
+    .shell {
+      width: min(1160px, 94vw);
+      margin: 1.5rem auto 3rem;
+    }
+
+    .state-view {
+      display: none;
+    }
+
+    .state-view.is-active {
+      display: block;
+    }
+
+    /* Tarjetas base con acento HUD nocturno (nunca texto largo sobre degradados) */
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.25rem, 3vw, 2.25rem);
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 1.5rem auto 1.5rem;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.45), transparent);
+      pointer-events: none;
+    }
+
+    /* Botones principales */
+    .btn-primary {
+      appearance: none;
+      border: 2px solid transparent;
+      border-radius: var(--radius-pill);
+      padding: 0.82rem 1.7rem;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #110D1F;
+      background: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #FDE047;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.82;
+      cursor: default;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid rgba(248, 250, 252, 0.3);
+      border-radius: var(--radius-pill);
+      padding: 0.72rem 1.35rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-focus);
+    }
+
+    /* =====================================================================
+       ESTADO 1: PORTADA
+       ===================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 1.75rem;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent-amber);
+      margin-bottom: 0.55rem;
+    }
+
+    h1 {
+      margin: 0 0 0.9rem;
+      font-size: clamp(1.95rem, 4.2vw, 3rem);
+      line-height: 1.13;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0 0 1.4rem;
+      color: var(--text-secondary);
+      max-width: 58ch;
+      font-size: 1rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .hero-aside {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent-focus);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+    }
+
+    .hero-aside h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--text-secondary);
+      display: grid;
+      gap: 0.55rem;
+      font-size: 0.95rem;
+    }
+
+    /* =====================================================================
+       ESTADO 2: HUD DE RUTA SEGMENTADA + MAPA + PANEL DE MISIÓN
+       ===================================================================== */
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .map-header h2 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.45rem 1rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface-deep);
+      border: 1px solid var(--border-hud);
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .progress-pill-label {
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* (1) Barra de ruta segmentada tipo HUD urbano nocturno */
+    .hud-route-bar {
+      background: var(--surface-deep);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .hud-route-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .hud-route-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-focus);
+    }
+
+    .hud-route-caption {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .route-segments {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .route-seg {
+      appearance: none;
+      width: 100%;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.6rem;
+      color: var(--text-secondary);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .route-seg:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--text-primary);
+    }
+
+    .route-seg-meter {
+      display: block;
+      height: 6px;
+      width: 100%;
+      border-radius: var(--radius-pill);
+      background: rgba(248, 250, 252, 0.14);
+    }
+
+    .route-seg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.3rem;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .route-seg-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .route-seg.is-visited {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .route-seg.is-visited .route-seg-meter {
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    .route-seg.is-active {
+      background: #271E4C;
+      border-color: var(--accent-focus);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+      color: var(--text-primary);
+    }
+
+    .route-seg.is-active .route-seg-name {
+      color: var(--text-primary);
+    }
+
+    .route-seg.is-completed {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: var(--accent-mint);
+      color: var(--text-primary);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.18);
+    }
+
+    .route-seg.is-completed .route-seg-meter {
+      background: var(--grad-sunset);
+      box-shadow: 0 0 10px rgba(255, 138, 76, 0.45);
+    }
+
+    .route-seg.is-completed .route-seg-meta {
+      color: var(--accent-mint);
+    }
+
+    .route-seg.is-completed .route-seg-name {
+      color: var(--text-primary);
+    }
+
+    /* (2) Banner breve «✓ SELLO DESBLOQUEADO» con borde en degradado atardecer */
+    .unlock-banner {
+      display: none;
+      margin-bottom: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background:
+        linear-gradient(var(--surface-deep), var(--surface-deep)) padding-box,
+        var(--grad-sunset) border-box;
+      border: 2px solid transparent;
+      box-shadow: 0 10px 26px rgba(5, 3, 12, 0.55);
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .unlock-banner.is-visible {
+      display: flex;
+    }
+
+    .unlock-banner-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .unlock-kicker {
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: var(--accent-mint);
+    }
+
+    .unlock-detail {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .unlock-pill {
+      flex: 0 0 auto;
+      padding: 0.25rem 0.7rem;
+      border-radius: var(--radius-pill);
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--accent-amber);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .map-stage {
+      position: relative;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .zone-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+
+    .zone-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .zone-btn:hover {
+      border-color: var(--accent-focus);
+    }
+
+    .zone-btn[aria-pressed="true"] {
+      background: #2E2459;
+      border-color: var(--accent-focus);
+      box-shadow: inset 0 0 0 1px var(--accent-focus);
+    }
+
+    .stamp-dot {
+      flex: 0 0 auto;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background: rgba(168, 183, 204, 0.16);
+      color: var(--text-secondary);
+    }
+
+    .stamp-dot.is-stamped {
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--accent-mint);
+    }
+
+    .stamp-dot.is-visited {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent-focus);
+    }
+
+    /* Banco de misiones y opciones comunicativas */
+    .mission-icon-row {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .mission-svg-badge {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-sm);
+      background: var(--surface-deep);
+      border: 1px solid var(--border-hud);
+    }
+
+    .mission-svg-badge svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .options-list {
+      display: grid;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .option-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .option-btn:hover {
+      border-color: var(--accent-focus);
+    }
+
+    .option-btn[aria-pressed="true"] {
+      background: #2E2459;
+      border-color: var(--accent-amber);
+      box-shadow: inset 0 0 0 1px var(--accent-amber);
+    }
+
+    .option-btn:disabled {
+      opacity: 0.74;
+      cursor: default;
+    }
+
+    .zone-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 0.8rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Panel lateral de misión */
+    .mission-panel {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+    }
+
+    .mission-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-focus);
+      margin-bottom: 0.25rem;
+    }
+
+    .mission-panel h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.25rem;
+    }
+
+    .mission-prompt {
+      margin: 0 0 1rem;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+
+    .mission-box {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .mission-box p {
+      margin: 0 0 0.5rem;
+      font-size: 0.96rem;
+    }
+
+    .mission-box p:last-child {
+      margin-bottom: 0;
+      color: var(--text-secondary);
+    }
+
+    /* Mini-diálogo de 2 turnos con burbujas de conversación */
+    .turn-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .turn-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-focus);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+    }
+
+    .turn-badge.is-turn2 {
+      background: rgba(255, 138, 76, 0.16);
+      color: #FFA06B;
+      border-color: rgba(255, 138, 76, 0.5);
+    }
+
+    .turn-badge.is-done {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--accent-mint);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .chat-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin: 0.8rem 0 1rem;
+    }
+
+    .chat-bubble {
+      max-width: 92%;
+      padding: 0.72rem 0.92rem;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      line-height: 1.48;
+      color: var(--text-primary);
+    }
+
+    .chat-bubble.is-npc {
+      align-self: flex-start;
+      background: var(--surface-deep);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-left: 4px solid var(--accent-focus);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-bubble.is-npc-reply {
+      align-self: flex-start;
+      background: var(--surface-deep);
+      border: 1px solid rgba(255, 138, 76, 0.42);
+      border-left: 4px solid var(--accent-orange);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-bubble.is-student {
+      align-self: flex-end;
+      background: #2E2459;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-right: 4px solid var(--accent-amber);
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-bubble.is-student.is-closing {
+      border-color: rgba(52, 211, 153, 0.48);
+      border-right-color: var(--accent-mint);
+    }
+
+    .chat-speaker {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 0.22rem;
+      color: var(--accent-focus);
+    }
+
+    .chat-bubble.is-npc-reply .chat-speaker {
+      color: #FFA06B;
+    }
+
+    .chat-bubble.is-student .chat-speaker {
+      color: var(--accent-amber);
+    }
+
+    .chat-bubble.is-student.is-closing .chat-speaker {
+      color: var(--accent-mint);
+    }
+
+    .turn-prompt-label {
+      margin: 0 0 0.55rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Reto de construcción de frase por bloques (100 % clic/teclado, >= 48 px, WCAG AA) */
+    .builder-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .builder-tray {
+      min-height: 60px;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-deep);
+      border: 2px dashed rgba(248, 250, 252, 0.28);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .builder-tray.has-selection {
+      border-style: solid;
+      border-color: var(--accent-focus);
+    }
+
+    .builder-tray-placeholder {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .builder-tray-token {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: var(--radius-pill);
+      background: #2E2459;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .builder-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .builder-chip {
+      appearance: none;
+      min-height: 48px;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid rgba(248, 250, 252, 0.28);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .builder-chip:hover {
+      border-color: var(--accent-focus);
+      background: #251C47;
+    }
+
+    .builder-chip[aria-pressed="true"] {
+      background: #2E2459;
+      border-color: var(--accent-focus);
+      box-shadow: inset 0 0 0 1px var(--accent-focus);
+    }
+
+    .builder-chip-order {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-focus);
+      color: #110D1F;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .builder-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .builder-action-btn {
+      min-height: 48px;
+      padding: 0.65rem 1.15rem;
+    }
+
+    .builder-action-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .mission-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      align-items: center;
+    }
+
+    .feedback-note {
+      margin-top: 0.9rem;
+      min-height: 1.4rem;
+      font-size: 0.94rem;
+      color: var(--accent-mint);
+      font-weight: 600;
+    }
+
+    .feedback-note.is-warn {
+      color: var(--accent-amber);
+    }
+
+    .feedback-note.is-info {
+      color: var(--accent-focus);
+    }
+
+    .keyboard-hint {
+      margin-top: 0.55rem;
+      margin-bottom: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* =====================================================================
+       ESTADO 3: PASAPORTE FINAL
+       ===================================================================== */
+    .passport-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .passport-header h2 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .passport-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stamp-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .stamp-card.is-stamped {
+      background:
+        linear-gradient(var(--surface-elevated), var(--surface-elevated)) padding-box,
+        var(--grad-sunset) border-box;
+      border: 2px solid transparent;
+    }
+
+    .stamp-status {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .stamp-card.is-stamped .stamp-status {
+      color: var(--accent-mint);
+    }
+
+    .stamp-card h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .stamp-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .passport-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* =====================================================================
+       ANIMACIONES Y TRANSICIONES ENCAPSULADAS PARA ACCESIBILIDAD
+       ===================================================================== */
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        scroll-behavior: smooth;
+      }
+
+      .skip-link {
+        transition: top 0.15s ease;
+      }
+
+      .nav-btn,
+      .btn-secondary,
+      .zone-btn,
+      .option-btn,
+      .route-seg,
+      .route-seg-meter,
+      .builder-chip {
+        transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.2s ease, transform 0.14s ease;
+      }
+
+      .btn-primary {
+        transition: transform 0.14s ease, background 0.16s ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+      }
+
+      .state-view.is-active {
+        animation: fadeIn 0.22s ease;
+      }
+
+      .chat-bubble {
+        animation: bubbleIn 0.2s ease;
+      }
+
+      .unlock-banner.is-visible {
+        animation: unlockBannerIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .route-seg.is-just-completed {
+        animation: segmentGlow 0.55s ease;
+      }
+
+      .svg-active-halo {
+        animation: hudPulse 2.4s ease-in-out infinite;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes bubbleIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes unlockBannerIn {
+        from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      @keyframes segmentGlow {
+        0% { transform: scale(0.97); box-shadow: 0 0 0 rgba(52, 211, 153, 0); }
+        50% { transform: scale(1.02); box-shadow: 0 0 22px rgba(255, 138, 76, 0.42); }
+        100% { transform: scale(1); box-shadow: 0 0 16px rgba(52, 211, 153, 0.18); }
+      }
+
+      @keyframes hudPulse {
+        0%, 100% { opacity: 0.95; }
+        50% { opacity: 0.45; }
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .hero-grid,
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .route-segments {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .route-segments {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Enlace de salto al contenido principal -->
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+  <!-- Barra fina superior con degradado de atardecer -->
+  <div class="sunset-bar" aria-hidden="true"></div>
+
+  <!-- Cabecera con navegación entre los 3 estados base -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">Ruta Barrio</span>
+      <span class="brand-badge">ELE A1–A2</span>
+    </div>
+    <nav class="nav-states" aria-label="Estados de la aplicación">
+      <button type="button" class="nav-btn" data-go="portada" aria-current="page">1. Portada</button>
+      <button type="button" class="nav-btn" data-go="mapa">2. Mapa</button>
+      <button type="button" class="nav-btn" data-go="pasaporte">3. Pasaporte</button>
+    </nav>
+  </header>
+
+  <main id="main-content" class="shell" tabindex="-1">
+    <!-- ===================================================================
+         ESTADO 1: PORTADA
+         =================================================================== -->
+    <section id="view-portada" class="state-view is-active" aria-labelledby="portada-title">
+      <div class="card hero-grid">
+        <div>
+          <span class="eyebrow">Consigna inicial · ESO 12–16 años</span>
+          <h1 id="portada-title">Recorre el barrio, habla en español y colecciona sellos</h1>
+          <p class="lead">
+            Explora cinco lugares cotidianos para pedir, orientarte, quedar con amistades y resolver
+            situaciones reales. Sin restar puntos ni castigos: cada parada suma un sello a tu pasaporte.
+          </p>
+          <div class="hero-actions">
+            <button type="button" id="btn-start" class="btn-primary">Empezar</button>
+            <button type="button" class="btn-secondary" data-go="pasaporte">Ver pasaporte</button>
+          </div>
+        </div>
+
+        <aside class="hero-aside" aria-label="Cómo funciona la ruta">
+          <h2 class="hud-short-title">Reglas de la ruta</h2>
+          <ul class="rules-list">
+            <li>Elige cualquiera de las <strong>5 zonas</strong> en el mapa interactivo.</li>
+            <li>Completa el <strong>mini-diálogo de 2 turnos</strong> para conseguir el sello de la zona.</li>
+            <li>Al terminar, revisa tu <strong>Pasaporte final</strong> o inicia una <strong>Nueva ronda</strong>.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ESTADO 2: MAPA INTERACTIVO DE 5 ZONAS + HUD + PANEL DE MISIÓN
+         =================================================================== -->
+    <section id="view-mapa" class="state-view" aria-labelledby="mapa-title">
+      <div class="card">
+        <div class="map-header">
+          <div>
+            <span class="eyebrow">Estado 2 · HUD de barrio</span>
+            <h2 id="mapa-title" class="hud-short-title">Mapa interactivo</h2>
+          </div>
+          <div class="progress-pill" aria-live="polite">
+            <span class="progress-pill-label">Sellos</span>
+            <strong id="stamp-counter">0 / 5</strong>
+          </div>
+        </div>
+
+        <!-- (1) Barra de ruta segmentada: 1 bloque por zona que se ilumina al completarla -->
+        <div class="hud-route-bar" role="region" aria-label="Progreso de ruta por zonas">
+          <div class="hud-route-top">
+            <span class="hud-route-label">Ruta de barrio · Progreso</span>
+            <span class="hud-route-caption" id="route-bar-caption">0 de 5 zonas iluminadas</span>
+          </div>
+          <div class="route-segments" id="route-segments" role="group" aria-label="Segmentos de ruta de las cinco zonas"></div>
+        </div>
+
+        <div class="map-layout">
+          <div class="map-stage">
+            <!-- Mapa vectorial HUD nocturno de 5 zonas -->
+            <svg class="map-svg" viewBox="0 0 640 380" role="img" aria-label="Plano esquemático nocturno con cinco zonas numeradas del barrio">
+              <defs>
+                <linearGradient id="hudSunsetStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#FF4D8D" />
+                  <stop offset="52%" stop-color="#FF8A4C" />
+                  <stop offset="100%" stop-color="#FBBF24" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="640" height="380" fill="#15102A" />
+              <!-- Cuadrícula HUD sutil -->
+              <g stroke="rgba(56, 189, 248, 0.08)" stroke-width="1">
+                <path d="M 80 0 V 380 M 160 0 V 380 M 240 0 V 380 M 320 0 V 380 M 400 0 V 380 M 480 0 V 380 M 560 0 V 380" />
+                <path d="M 0 76 H 640 M 0 152 H 640 M 0 228 H 640 M 0 304 H 640" />
+              </g>
+              <!-- Calles principales -->
+              <path d="M 0 190 L 640 190" stroke="#281F4D" stroke-width="26" />
+              <path d="M 210 0 L 210 380" stroke="#281F4D" stroke-width="22" />
+              <path d="M 450 0 L 450 380" stroke="#281F4D" stroke-width="22" />
+              <path d="M 0 190 L 640 190" stroke="rgba(248, 250, 252, 0.14)" stroke-width="1.5" stroke-dasharray="10 10" />
+              <circle cx="320" cy="190" r="40" fill="#110D1F" stroke="url(#hudSunsetStroke)" stroke-width="3" />
+
+              <!-- Nodos interactivos sincronizados con JS -->
+              <g id="svg-nodes"></g>
+            </svg>
+
+            <div class="zone-chips" id="zone-buttons" role="group" aria-label="Seleccionar zona del barrio"></div>
+            <div class="zone-legend" aria-label="Leyenda de estado de zonas">
+              <span class="legend-item"><span class="legend-swatch" style="background:#FF8A4C"></span>Pendiente</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#38BDF8"></span>Visitada</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#34D399"></span>Completada</span>
+            </div>
+          </div>
+
+          <aside class="mission-panel" aria-live="polite">
+            <!-- (2) Banner breve de sello desbloqueado con borde en degradado atardecer -->
+            <div class="unlock-banner" id="unlock-banner" role="status" aria-live="polite">
+              <div class="unlock-banner-body">
+                <span class="unlock-kicker">✓ Sello desbloqueado</span>
+                <p class="unlock-detail" id="unlock-banner-detail"></p>
+              </div>
+              <span class="unlock-pill" id="unlock-banner-count">1 / 5</span>
+            </div>
+
+            <div class="mission-icon-row">
+              <div class="mission-svg-badge" id="mission-icon-slot"></div>
+              <div>
+                <span class="mission-tag" id="mission-code">ZONA 1 · A1</span>
+                <h3 id="mission-title">Panadería del Cruce</h3>
+              </div>
+            </div>
+            <p class="mission-prompt" id="mission-summary"></p>
+
+            <div class="mission-box">
+              <div class="turn-header">
+                <p style="margin:0;"><strong>Misión comunicativa:</strong> <span id="mission-task"></span></p>
+                <span class="turn-badge" id="mission-turn-badge">Turno 1 de 2</span>
+              </div>
+
+              <div class="chat-thread" id="dialogue-thread" role="log" aria-live="polite" aria-label="Mini-diálogo de la misión"></div>
+
+              <p class="turn-prompt-label" id="mission-options-label">Turno 1 · Elige tu primera intervención (sin penalización):</p>
+              <div class="options-list" id="mission-options" role="group" aria-labelledby="mission-options-label"></div>
+            </div>
+
+            <div class="mission-actions">
+              <button type="button" id="btn-stamp" class="btn-primary">Completa los 2 turnos para sellar</button>
+              <button type="button" class="btn-secondary" data-go="pasaporte">Ir al pasaporte</button>
+            </div>
+            <p class="feedback-note" id="mission-feedback" aria-live="polite"></p>
+            <p class="keyboard-hint">
+              Atajos en el mapa: <code>1–5</code> cambia de zona · <code>Enter</code> selecciona opción · <code>S</code> comprueba el sello.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ESTADO 3: PASAPORTE FINAL
+         =================================================================== -->
+    <section id="view-pasaporte" class="state-view" aria-labelledby="pasaporte-title">
+      <div class="card">
+        <div class="passport-header">
+          <div>
+            <span class="eyebrow">Estado 3 · Registro no punitivo</span>
+            <h2 id="pasaporte-title" class="hud-short-title">Pasaporte final</h2>
+          </div>
+          <div class="progress-pill">
+            <span class="progress-pill-label">Completado</span>
+            <strong id="passport-counter">0 / 5 sellos</strong>
+          </div>
+        </div>
+
+        <p class="lead" id="passport-message">
+          Aún puedes visitar zonas en el mapa para completar tus cinco sellos.
+        </p>
+
+        <div class="passport-grid" id="passport-stamps"></div>
+
+        <div class="passport-footer">
+          <button type="button" class="btn-secondary" data-go="mapa">Volver al mapa</button>
+          <button type="button" id="btn-new-round" class="btn-primary">Nueva ronda</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+         DATOS DE LAS 5 ZONAS + BANCO DE 5 MISIONES COMUNICATIVAS (A1–A2)
+         ------------------------------------------------------------------- */
+      const MISSION_SVG_ICONS = {
+        indicaciones: `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Icono pedir indicaciones">
+            <path d="M12 2v20" />
+            <path d="M5 6h11l3 3-3 3H5z" />
+            <path d="M19 14H8l-3 3 3 3h11z" />
+          </svg>`,
+        hora: `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Icono confirmar hora">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>`,
+        plan: `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D8D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Icono negociar plan">
+            <path d="M8 12h8" />
+            <path d="M13 9l3 3-3 3" />
+            <path d="M11 15l-3-3 3-3" />
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+          </svg>`,
+        repeticion: `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FF8A4C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Icono pedir repetición">
+            <path d="M21 12a9 9 0 0 1-15.5 6.36" />
+            <path d="M3 12a9 9 0 0 1 15.5-6.36" />
+            <path d="M6 15v4h4" />
+            <path d="M18 9V5h-4" />
+          </svg>`,
+        servicio: `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Icono solicitar ayuda en un servicio">
+            <path d="M12 3a7 7 0 0 0-7 7v3l-2 2v1h18v-1l-2-2v-3a7 7 0 0 0-7-7z" />
+            <path d="M9 19a3 3 0 0 0 6 0" />
+          </svg>`
+      };
+
+      const BASE_ZONES = [
+        {
+          id: "panaderia",
+          num: 1,
+          level: "A1",
+          name: "Panadería del Cruce",
+          x: 115,
+          y: 95,
+          summary: "En el mostrador hay mucho ruido y necesitas aclarar un pedido.",
+          missionType: "pedir-repeticion",
+          iconKey: "repeticion",
+          missionLabel: "Pedir repetición",
+          character: "Panadera",
+          openingLine: "Son tres euros… ¡ay, perdona, el horno hace mucho ruido hoy!",
+          task: "No has oído bien el precio ni cuándo sale el pan sin gluten.",
+          options: [
+            {
+              id: "rep-ok",
+              quality: "optimal",
+              text: "Perdona, ¿puedes repetir más despacio, por favor?",
+              supportive: "¡Muy bien! Has pedido repetición con cortesía. Lee la réplica y elige el cierre del turno 2."
+            },
+            {
+              id: "rep-alt",
+              quality: "alternative",
+              text: "¿Me lo escribes en la nota? No lo he entendido bien.",
+              supportive: "Buena estrategia comunicativa, sin penalización. Para abrir el turno 2, prueba la fórmula oral para pedir que repitan despacio."
+            },
+            {
+              id: "rep-cut",
+              quality: "telegraphic",
+              text: "Dame lo que sea y ya.",
+              supportive: "Poco precisa: sin castigo, prueba pedir aclaración con cortesía para oír el precio y la hora."
+            }
+          ],
+          turn2Reply: "Claro: el pan sin gluten cuesta 3,20 € y sale caliente a las 17:45. ¿Te guardo una barra?",
+          turn2Options: [
+            {
+              id: "rep-c-ok",
+              quality: "optimal",
+              text: "Sí, guárdame una barra para las seis menos cuarto. ¡Muchas gracias!",
+              supportive: "¡Turno 2 completado! Has confirmado la reserva y la hora. Sello obtenido en Panadería del Cruce."
+            },
+            {
+              id: "rep-c-alt",
+              quality: "incomplete",
+              text: "Bueno, ya pasaré otro día sin avisar.",
+              supportive: "Casi: responde a la pregunta de la panadera confirmando si quieres reservar la barra a las 17:45."
+            }
+          ]
+        },
+        {
+          id: "parada",
+          num: 2,
+          level: "A1",
+          name: "Parada del Bus",
+          x: 535,
+          y: 95,
+          summary: "Consultas el panel de llegada antes de subir al autobús.",
+          missionType: "confirmar-hora",
+          iconKey: "hora",
+          missionLabel: "Confirmar hora",
+          mode: "builder",
+          character: "Conductora en la parada",
+          openingLine: "Buenas, la línea 4 hoy tiene un pequeño cambio por las obras.",
+          task: "Construye tu pregunta tocando los 3 bloques en orden para confirmar a qué hora sale el próximo autobús.",
+          builderChunks: [
+            { id: "hr-b1", text: "Perdona," },
+            { id: "hr-b2", text: "¿a qué hora sale" },
+            { id: "hr-b3", text: "el próximo autobús?" }
+          ],
+          builderSolutionText: "Perdona, ¿a qué hora sale el próximo autobús?",
+          builderSuccessFeedback:
+            "¡Genial! Has construido una pregunta natural y clara. Mira el cambio que te indica y responde en el turno 2.",
+          options: [],
+          turn2Reply: "Hoy sale a las 17:10 desde la parada de enfrente. ¿Vas hacia el instituto?",
+          turn2Options: [
+            {
+              id: "hr-c-ok",
+              quality: "optimal",
+              text: "Sí, voy al instituto. Cruzo a la parada de enfrente para las 17:10, ¡gracias!",
+              supportive: "¡Turno 2 completado! Has confirmado el cambio de hora y de parada. Sello obtenido en Parada del Bus."
+            },
+            {
+              id: "hr-c-alt",
+              quality: "incomplete",
+              text: "No importa la hora, me quedo aquí esperando.",
+              supportive: "Fíjate en el detalle: el bus sale a las 17:10 desde la parada de enfrente. Elige el cierre que lo confirma."
+            }
+          ]
+        },
+        {
+          id: "biblioteca",
+          num: 3,
+          level: "A1–A2",
+          name: "Biblioteca Vecinal",
+          x: 115,
+          y: 295,
+          summary: "Buscas una guía de lectura y no sabes dónde está la estantería.",
+          missionType: "solicitar-ayuda",
+          iconKey: "servicio",
+          missionLabel: "Solicitar ayuda en un servicio",
+          mode: "builder",
+          character: "Bibliotecario",
+          openingLine: "¡Hola! Bienvenido a la sala joven. ¿Buscas algo en especial?",
+          task: "Construye tu petición tocando los 4 bloques en orden para localizar los cómics en español.",
+          builderChunks: [
+            { id: "sv-b1", text: "Hola," },
+            { id: "sv-b2", text: "¿me puedes ayudar" },
+            { id: "sv-b3", text: "a encontrar" },
+            { id: "sv-b4", text: "los cómics en español?" }
+          ],
+          builderSolutionText: "Hola, ¿me puedes ayudar a encontrar los cómics en español?",
+          builderSuccessFeedback:
+            "¡Perfecto! Petición natural y muy cortés. Lee dónde están ahora los cómics y cierra el diálogo en el turno 2.",
+          options: [],
+          turn2Reply: "Los cambiamos ayer a la planta 2, pasillo azul. ¿Tienes carné para llevártelos a casa?",
+          turn2Options: [
+            {
+              id: "sv-c-ok",
+              quality: "optimal",
+              text: "Sí, aquí tengo mi carné. Subo a la planta 2, pasillo azul. ¡Gracias!",
+              supportive: "¡Turno 2 completado! Has confirmado la ubicación y el carné. Sello obtenido en Biblioteca Vecinal."
+            },
+            {
+              id: "sv-c-alt",
+              quality: "incomplete",
+              text: "Los cojo y salgo sin carné.",
+              supportive: "Atento a la pregunta del bibliotecario: confirma si llevas carné y que vas a la planta 2."
+            }
+          ]
+        },
+        {
+          id: "cancha",
+          num: 4,
+          level: "A2",
+          name: "Cancha del Parque",
+          x: 535,
+          y: 295,
+          summary: "Tu grupo quiere jugar, pero hay viento y dudas sobre el horario.",
+          missionType: "negociar-plan",
+          iconKey: "plan",
+          missionLabel: "Negociar plan",
+          character: "Compañera de equipo",
+          openingLine: "Hace mucho viento aquí fuera y a las cinco todavía tenemos clase.",
+          task: "Propón una alternativa de hora o lugar para jugar juntos.",
+          options: [
+            {
+              id: "pl-ok",
+              quality: "optimal",
+              text: "¿Y si jugamos a las seis o pasamos a la pista cubierta?",
+              supportive: "¡Buena propuesta! Negocias hora y lugar. Mira la respuesta de tu compañera en el turno 2."
+            },
+            {
+              id: "pl-alt",
+              quality: "alternative",
+              text: "Mejor quedamos mañana si hace sol.",
+              supportive: "Alternativa válida, pero hoy el grupo quiere jugar. Prueba proponer hora y pista cubierta para abrir el turno 2."
+            },
+            {
+              id: "pl-cut",
+              quality: "telegraphic",
+              text: "No juego.",
+              supportive: "Cierra la conversación sin negociar: prueba proponer una alternativa."
+            }
+          ],
+          turn2Reply: "¡Trato! La pista cubierta queda libre a las 18:15. ¿Avisas tú al grupo si llevo yo el balón?",
+          turn2Options: [
+            {
+              id: "pl-c-ok",
+              quality: "optimal",
+              text: "Sí, yo aviso al grupo para las 18:15 y tú traes el balón. ¡Nos vemos allí!",
+              supportive: "¡Turno 2 completado! Plan acordado con hora y tareas. Sello obtenido en Cancha del Parque."
+            },
+            {
+              id: "pl-c-alt",
+              quality: "incomplete",
+              text: "Que cada uno llegue cuando pueda sin avisar.",
+              supportive: "Para cerrar el plan, confirma la hora (18:15) y el reparto de tareas con tu compañera."
+            }
+          ]
+        },
+        {
+          id: "mirador",
+          num: 5,
+          level: "A2",
+          name: "Mirador del Sol",
+          x: 320,
+          y: 190,
+          summary: "Quedas con una amistad nueva que no conoce el camino desde la plaza.",
+          missionType: "pedir-indicaciones",
+          iconKey: "indicaciones",
+          missionLabel: "Pedir indicaciones",
+          character: "Vecino en la plaza",
+          openingLine: "¿Vas al Mirador del Sol? Hoy la calle directa está cortada por obras.",
+          task: "Pregunta cómo llegar desde la plaza hasta el mirador.",
+          options: [
+            {
+              id: "in-ok",
+              quality: "optimal",
+              text: "¿Puedes indicarme cómo ir desde la plaza? ¿Todo recto?",
+              supportive: "¡Bien formulado! Ahora lee el desvío que te explica y confirma en el turno 2."
+            },
+            {
+              id: "in-alt",
+              quality: "alternative",
+              text: "¿Está lejos andando o hay que girar a la izquierda?",
+              supportive: "Pregunta útil de apoyo. Prueba pedir primero el recorrido completo desde la plaza para abrir el turno 2."
+            },
+            {
+              id: "in-cut",
+              quality: "telegraphic",
+              text: "Camino mirador.",
+              supportive: "Incompleta: formula una pregunta de orientación completa con verbo y cortesía."
+            }
+          ],
+          turn2Reply: "Gira a la derecha en la fuente y sube diez minutos. ¿Ves el cartel amarillo en la esquina?",
+          turn2Options: [
+            {
+              id: "in-c-ok",
+              quality: "optimal",
+              text: "¡Sí, lo veo! Giro a la derecha en la fuente y subo diez minutos. ¡Mil gracias!",
+              supportive: "¡Turno 2 completado! Has confirmado el desvío y la referencia. Sello obtenido en Mirador del Sol."
+            },
+            {
+              id: "in-c-alt",
+              quality: "incomplete",
+              text: "Seguiré todo recto por las obras igualmente.",
+              supportive: "Recuerda el aviso: la calle directa está cortada. Confirma el giro a la derecha y el cartel amarillo."
+            }
+          ]
+        }
+      ];
+
+      function shuffleArray(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      /* Garantiza que los bloques aparezcan siempre desordenados */
+      function shuffleDisordered(items) {
+        if (!items || items.length <= 1) return items ? items.slice() : [];
+        let shuffled = shuffleArray(items);
+        let attempts = 0;
+        while (
+          attempts < 10 &&
+          shuffled.every((item, idx) => item.id === items[idx].id)
+        ) {
+          shuffled = shuffleArray(items);
+          attempts += 1;
+        }
+        if (shuffled.every((item, idx) => item.id === items[idx].id)) {
+          [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+        }
+        return shuffled;
+      }
+
+      function buildRoundZones(shouldShuffleZones) {
+        const source = shouldShuffleZones ? shuffleArray(BASE_ZONES) : BASE_ZONES.slice();
+        return source.map((zone) => ({
+          ...zone,
+          options: shuffleArray(zone.options),
+          builderOrder: zone.builderChunks ? zone.builderChunks.map((c) => c.id) : null,
+          builderChunks: zone.builderChunks ? shuffleDisordered(zone.builderChunks) : null,
+          turn2Options: shuffleArray(zone.turn2Options)
+        }));
+      }
+
+      /* -------------------------------------------------------------------
+         ESTADO EN MEMORIA (pendiente | visitada | completada)
+         ------------------------------------------------------------------- */
+      let zones = buildRoundZones(false);
+      let unlockBannerTimer = null;
+
+      const state = {
+        view: "portada", // "portada" | "mapa" | "pasaporte"
+        selectedZoneId: zones[0].id,
+        visitedIds: new Set([zones[0].id]),
+        turn1PassedIds: new Set(),
+        stampedIds: new Set(),
+        selectedOptionByZone: {},
+        builderSelectionByZone: {},
+        selectedTurn2ByZone: {},
+        lastUnlockedZoneId: null
+      };
+
+      /* -------------------------------------------------------------------
+         REFERENCIAS AL DOM
+         ------------------------------------------------------------------- */
+      const views = {
+        portada: document.getElementById("view-portada"),
+        mapa: document.getElementById("view-mapa"),
+        pasaporte: document.getElementById("view-pasaporte")
+      };
+      const navButtons = document.querySelectorAll("[data-go]");
+      const topNavButtons = document.querySelectorAll(".nav-btn[data-go]");
+      const mainContentEl = document.getElementById("main-content");
+
+      const svgNodesGroup = document.getElementById("svg-nodes");
+      const routeSegmentsEl = document.getElementById("route-segments");
+      const routeBarCaptionEl = document.getElementById("route-bar-caption");
+      const zoneButtonsContainer = document.getElementById("zone-buttons");
+      const stampCounterEl = document.getElementById("stamp-counter");
+      const passportCounterEl = document.getElementById("passport-counter");
+      const passportMessageEl = document.getElementById("passport-message");
+      const passportStampsContainer = document.getElementById("passport-stamps");
+
+      const unlockBannerEl = document.getElementById("unlock-banner");
+      const unlockBannerDetailEl = document.getElementById("unlock-banner-detail");
+      const unlockBannerCountEl = document.getElementById("unlock-banner-count");
+
+      const missionIconSlotEl = document.getElementById("mission-icon-slot");
+      const missionCodeEl = document.getElementById("mission-code");
+      const missionTitleEl = document.getElementById("mission-title");
+      const missionSummaryEl = document.getElementById("mission-summary");
+      const missionTaskEl = document.getElementById("mission-task");
+      const missionTurnBadgeEl = document.getElementById("mission-turn-badge");
+      const dialogueThreadEl = document.getElementById("dialogue-thread");
+      const missionOptionsLabelEl = document.getElementById("mission-options-label");
+      const missionOptionsEl = document.getElementById("mission-options");
+      const missionFeedbackEl = document.getElementById("mission-feedback");
+      const btnStampEl = document.getElementById("btn-stamp");
+
+      /* -------------------------------------------------------------------
+         UTILIDADES DE ESTADO, BANNER HUD, NAVEGACIÓN Y DIÁLOGO
+         ------------------------------------------------------------------- */
+      function getZoneById(zoneId) {
+        return zones.find((z) => z.id === zoneId) || zones[0];
+      }
+
+      function getZoneStatus(zoneId) {
+        if (state.stampedIds.has(zoneId)) return "completada";
+        if (state.visitedIds.has(zoneId)) return "visitada";
+        return "pendiente";
+      }
+
+      function setFeedback(message, tone = "ok") {
+        if (!missionFeedbackEl) return;
+        missionFeedbackEl.textContent = message;
+        missionFeedbackEl.classList.remove("is-warn", "is-info");
+        if (tone === "warn") {
+          missionFeedbackEl.classList.add("is-warn");
+        } else if (tone === "info") {
+          missionFeedbackEl.classList.add("is-info");
+        }
+      }
+
+      function clearUnlockBanner() {
+        if (unlockBannerTimer) {
+          window.clearTimeout(unlockBannerTimer);
+          unlockBannerTimer = null;
+        }
+        state.lastUnlockedZoneId = null;
+        if (unlockBannerEl) {
+          unlockBannerEl.classList.remove("is-visible");
+        }
+      }
+
+      function triggerUnlockBanner(zone) {
+        if (!unlockBannerEl) return;
+        if (unlockBannerTimer) {
+          window.clearTimeout(unlockBannerTimer);
+        }
+        state.lastUnlockedZoneId = zone.id;
+        unlockBannerDetailEl.textContent = `${zone.name} · ${zone.missionLabel}`;
+        unlockBannerCountEl.textContent = `${state.stampedIds.size} / ${zones.length}`;
+
+        /* Reinicia la animación sutil de entrada si el usuario permite movimiento */
+        unlockBannerEl.classList.remove("is-visible");
+        void unlockBannerEl.offsetWidth;
+        unlockBannerEl.classList.add("is-visible");
+
+        unlockBannerTimer = window.setTimeout(() => {
+          unlockBannerEl.classList.remove("is-visible");
+          state.lastUnlockedZoneId = null;
+          unlockBannerTimer = null;
+        }, 5000);
+      }
+
+      function createBubble(roleClass, speaker, text) {
+        const bubble = document.createElement("div");
+        bubble.className = `chat-bubble ${roleClass}`;
+
+        const speakerEl = document.createElement("span");
+        speakerEl.className = "chat-speaker";
+        speakerEl.textContent = speaker;
+
+        const textEl = document.createElement("span");
+        textEl.textContent = text;
+
+        bubble.appendChild(speakerEl);
+        bubble.appendChild(textEl);
+        return bubble;
+      }
+
+      function setView(viewName) {
+        if (!views[viewName]) return;
+        state.view = viewName;
+
+        Object.entries(views).forEach(([key, section]) => {
+          if (section) {
+            section.classList.toggle("is-active", key === viewName);
+          }
+        });
+
+        topNavButtons.forEach((btn) => {
+          if (btn.getAttribute("data-go") === viewName) {
+            btn.setAttribute("aria-current", "page");
+          } else {
+            btn.removeAttribute("aria-current");
+          }
+        });
+
+        if (viewName === "pasaporte") {
+          renderPassport();
+        } else if (viewName === "mapa") {
+          renderCounters();
+          renderRouteBar();
+          renderMapNodes();
+          renderZoneButtons();
+          renderMissionPanel();
+        }
+
+        if (mainContentEl) {
+          mainContentEl.focus({ preventScroll: true });
+        }
+        const allowSmooth = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+        window.scrollTo({ top: 0, behavior: allowSmooth ? "smooth" : "auto" });
+      }
+
+      /* -------------------------------------------------------------------
+         (1) RENDERIZADO DE LA BARRA DE RUTA SEGMENTADA (HUD)
+         ------------------------------------------------------------------- */
+      function renderRouteBar() {
+        if (!routeSegmentsEl) return;
+        routeSegmentsEl.innerHTML = "";
+
+        const completedCount = state.stampedIds.size;
+        if (routeBarCaptionEl) {
+          routeBarCaptionEl.textContent =
+            completedCount === zones.length
+              ? "¡Ruta completa! 5 de 5 zonas iluminadas"
+              : `${completedCount} de ${zones.length} zonas iluminadas`;
+        }
+
+        zones.forEach((zone) => {
+          const status = getZoneStatus(zone.id);
+          const isActive = zone.id === state.selectedZoneId;
+          const isCompleted = status === "completada";
+          const isJustCompleted = state.lastUnlockedZoneId === zone.id;
+
+          const seg = document.createElement("button");
+          seg.type = "button";
+          seg.className = "route-seg";
+          if (status === "visitada") seg.classList.add("is-visited");
+          if (isCompleted) seg.classList.add("is-completed");
+          if (isActive) seg.classList.add("is-active");
+          if (isJustCompleted) seg.classList.add("is-just-completed");
+
+          seg.setAttribute("aria-pressed", String(isActive));
+          seg.setAttribute(
+            "aria-label",
+            `Zona ${zone.num}: ${zone.name}, estado ${status}`
+          );
+
+          const statusIcon = isCompleted ? "✓" : isActive ? "●" : "○";
+          seg.innerHTML = `
+            <span class="route-seg-meter" aria-hidden="true"></span>
+            <span class="route-seg-meta">
+              <span>Z${zone.num} · ${zone.level}</span>
+              <span aria-hidden="true">${statusIcon}</span>
+            </span>
+            <span class="route-seg-name">${zone.name}</span>
+          `;
+
+          seg.addEventListener("click", () => selectZone(zone.id));
+          routeSegmentsEl.appendChild(seg);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         RENDERIZADO DEL PANEL DE MISIÓN (2 TURNOS + BLOQUES)
+         ------------------------------------------------------------------- */
+      function renderMissionPanel(focusChunkId) {
+        const zone = getZoneById(state.selectedZoneId);
+        const status = getZoneStatus(zone.id);
+        const isStamped = status === "completada";
+        const isTurn1Passed = state.turn1PassedIds.has(zone.id);
+        const isBuilder = zone.mode === "builder";
+        const chosenTurn1Id = state.selectedOptionByZone[zone.id] || null;
+        const chosenTurn2Id = state.selectedTurn2ByZone[zone.id] || null;
+
+        missionIconSlotEl.innerHTML = MISSION_SVG_ICONS[zone.iconKey] || "";
+        missionCodeEl.textContent = `ZONA ${zone.num} · ${zone.level} · ${zone.missionLabel}${isBuilder ? " · Bloques" : ""}`;
+        missionTitleEl.textContent = zone.name;
+        missionSummaryEl.textContent = zone.summary;
+        missionTaskEl.textContent = zone.task;
+
+        /* Indicador visual de turno */
+        missionTurnBadgeEl.classList.remove("is-turn2", "is-done");
+        if (isStamped) {
+          missionTurnBadgeEl.textContent = "Completado (2 / 2)";
+          missionTurnBadgeEl.classList.add("is-done");
+        } else if (isTurn1Passed) {
+          missionTurnBadgeEl.textContent = "Turno 2 de 2 · Cierre";
+          missionTurnBadgeEl.classList.add("is-turn2");
+        } else {
+          missionTurnBadgeEl.textContent = isBuilder ? "Turno 1 de 2 · Bloques" : "Turno 1 de 2";
+        }
+
+        /* Hilo de burbujas de conversación */
+        dialogueThreadEl.innerHTML = "";
+        dialogueThreadEl.appendChild(createBubble("is-npc", zone.character, zone.openingLine));
+
+        if (isTurn1Passed) {
+          if (isBuilder) {
+            dialogueThreadEl.appendChild(
+              createBubble("is-student", "Tú · Turno 1", zone.builderSolutionText)
+            );
+          } else {
+            const t1Opt =
+              zone.options.find((o) => o.id === chosenTurn1Id) ||
+              zone.options.find((o) => o.quality === "optimal");
+            if (t1Opt) {
+              dialogueThreadEl.appendChild(createBubble("is-student", "Tú · Turno 1", t1Opt.text));
+            }
+          }
+          dialogueThreadEl.appendChild(
+            createBubble("is-npc-reply", `${zone.character} · Réplica`, zone.turn2Reply)
+          );
+        }
+
+        if (isStamped) {
+          const t2Opt =
+            zone.turn2Options.find((o) => o.id === chosenTurn2Id) ||
+            zone.turn2Options.find((o) => o.quality === "optimal");
+          if (t2Opt) {
+            dialogueThreadEl.appendChild(
+              createBubble("is-student is-closing", "Tú · Cierre (Turno 2)", t2Opt.text)
+            );
+          }
+        }
+
+        /* Opciones activas según el turno */
+        missionOptionsEl.innerHTML = "";
+
+        if (!isTurn1Passed && isBuilder) {
+          const selectedIds = state.builderSelectionByZone[zone.id] || [];
+          const chunkById = new Map(zone.builderChunks.map((c) => [c.id, c]));
+
+          missionOptionsLabelEl.textContent =
+            "Turno 1 · Toca los bloques en orden para construir tu frase (sin arrastrar):";
+
+          const builderWrap = document.createElement("div");
+          builderWrap.className = "builder-zone";
+
+          /* Bandeja de vista previa de la frase construida */
+          const tray = document.createElement("div");
+          tray.className = `builder-tray${selectedIds.length > 0 ? " has-selection" : ""}`;
+          tray.setAttribute("role", "status");
+          tray.setAttribute("aria-live", "polite");
+          tray.setAttribute("aria-label", "Frase en construcción");
+
+          if (selectedIds.length === 0) {
+            const ph = document.createElement("span");
+            ph.className = "builder-tray-placeholder";
+            ph.textContent = "Tu frase aparecerá aquí conforme toques los bloques en orden…";
+            tray.appendChild(ph);
+          } else {
+            selectedIds.forEach((cid, idx) => {
+              const chunk = chunkById.get(cid);
+              if (!chunk) return;
+              const token = document.createElement("span");
+              token.className = "builder-tray-token";
+              token.textContent = `${idx + 1}. ${chunk.text}`;
+              tray.appendChild(token);
+            });
+          }
+          builderWrap.appendChild(tray);
+
+          /* Chips clicables y accesibles por teclado (>= 48 px, aria-pressed) */
+          const chipsGroup = document.createElement("div");
+          chipsGroup.className = "builder-chips";
+          chipsGroup.setAttribute("role", "group");
+          chipsGroup.setAttribute("aria-label", "Bloques desordenados para construir la frase");
+
+          zone.builderChunks.forEach((chunk) => {
+            const orderIdx = selectedIds.indexOf(chunk.id);
+            const isSelected = orderIdx !== -1;
+
+            const chipBtn = document.createElement("button");
+            chipBtn.type = "button";
+            chipBtn.className = "builder-chip";
+            chipBtn.dataset.chunkId = chunk.id;
+            chipBtn.setAttribute("aria-pressed", String(isSelected));
+            chipBtn.setAttribute(
+              "aria-label",
+              isSelected
+                ? `Bloque «${chunk.text}», colocado en posición ${orderIdx + 1}. Pulsa para quitarlo.`
+                : `Bloque «${chunk.text}», sin colocar. Pulsa para añadirlo.`
+            );
+
+            if (isSelected) {
+              const badge = document.createElement("span");
+              badge.className = "builder-chip-order";
+              badge.setAttribute("aria-hidden", "true");
+              badge.textContent = String(orderIdx + 1);
+              chipBtn.appendChild(badge);
+            }
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = chunk.text;
+            chipBtn.appendChild(textSpan);
+
+            chipBtn.addEventListener("click", () => {
+              const current = (state.builderSelectionByZone[zone.id] || []).slice();
+              const pos = current.indexOf(chunk.id);
+              if (pos === -1) {
+                current.push(chunk.id);
+              } else {
+                current.splice(pos, 1);
+              }
+              state.builderSelectionByZone[zone.id] = current;
+              setFeedback("", "ok");
+              renderMissionPanel(chunk.id);
+            });
+
+            chipsGroup.appendChild(chipBtn);
+          });
+          builderWrap.appendChild(chipsGroup);
+
+          /* Controles: Comprobar, Deshacer y Limpiar */
+          const controls = document.createElement("div");
+          controls.className = "builder-controls";
+
+          const btnCheck = document.createElement("button");
+          btnCheck.type = "button";
+          btnCheck.className = "btn-primary builder-action-btn";
+          btnCheck.textContent = "Comprobar frase";
+          btnCheck.addEventListener("click", () => {
+            const current = state.builderSelectionByZone[zone.id] || [];
+            if (current.length === 0) {
+              setFeedback(
+                "Aún no has colocado ningún bloque. Toca los chips en orden y vuelve a comprobar.",
+                "warn"
+              );
+              return;
+            }
+            if (current.length < zone.builderOrder.length) {
+              setFeedback(
+                `Llevas ${current.length} de ${zone.builderOrder.length} bloques. Coloca los que faltan para completar la frase.`,
+                "info"
+              );
+              return;
+            }
+            const isExactOrder = zone.builderOrder.every((id, idx) => current[idx] === id);
+            if (isExactOrder) {
+              state.turn1PassedIds.add(zone.id);
+              setFeedback(zone.builderSuccessFeedback, "ok");
+              renderMissionPanel();
+            } else {
+              const firstChunk = chunkById.get(zone.builderOrder[0]);
+              const lastChunk = chunkById.get(zone.builderOrder[zone.builderOrder.length - 1]);
+              setFeedback(
+                `Casi, sin penalización: prueba empezar con «${firstChunk.text}» y cerrar con «${lastChunk.text}». Usa «Deshacer» o «Limpiar» para reordenar.`,
+                "warn"
+              );
+            }
+          });
+
+          const btnUndo = document.createElement("button");
+          btnUndo.type = "button";
+          btnUndo.className = "btn-secondary builder-action-btn";
+          btnUndo.textContent = "Deshacer";
+          btnUndo.setAttribute("aria-label", "Deshacer último bloque colocado");
+          btnUndo.disabled = selectedIds.length === 0;
+          btnUndo.addEventListener("click", () => {
+            const current = (state.builderSelectionByZone[zone.id] || []).slice();
+            if (current.length > 0) {
+              current.pop();
+              state.builderSelectionByZone[zone.id] = current;
+              setFeedback("Último bloque retirado.", "info");
+              renderMissionPanel();
+            }
+          });
+
+          const btnClear = document.createElement("button");
+          btnClear.type = "button";
+          btnClear.className = "btn-secondary builder-action-btn";
+          btnClear.textContent = "Limpiar";
+          btnClear.setAttribute("aria-label", "Limpiar todos los bloques colocados");
+          btnClear.disabled = selectedIds.length === 0;
+          btnClear.addEventListener("click", () => {
+            state.builderSelectionByZone[zone.id] = [];
+            setFeedback("Bandeja limpia. Toca los bloques en orden para intentarlo de nuevo.", "info");
+            renderMissionPanel();
+          });
+
+          controls.appendChild(btnCheck);
+          controls.appendChild(btnUndo);
+          controls.appendChild(btnClear);
+          builderWrap.appendChild(controls);
+
+          missionOptionsEl.appendChild(builderWrap);
+
+          /* Conserva el foco de teclado en el chip pulsado */
+          if (focusChunkId) {
+            const targetChip = missionOptionsEl.querySelector(`[data-chunk-id="${focusChunkId}"]`);
+            if (targetChip) targetChip.focus();
+          }
+        } else if (!isTurn1Passed) {
+          missionOptionsLabelEl.textContent =
+            "Turno 1 · Elige tu primera intervención (sin penalización):";
+          zone.options.forEach((opt) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "option-btn";
+            btn.setAttribute("aria-pressed", String(chosenTurn1Id === opt.id));
+            btn.setAttribute("aria-label", `Opción turno 1: ${opt.text}`);
+            btn.textContent = opt.text;
+
+            btn.addEventListener("click", () => {
+              state.selectedOptionByZone[zone.id] = opt.id;
+              if (opt.quality === "optimal") {
+                state.turn1PassedIds.add(zone.id);
+                setFeedback(opt.supportive, "ok");
+              } else {
+                const tone = opt.quality === "alternative" ? "info" : "warn";
+                setFeedback(opt.supportive, tone);
+              }
+              renderMissionPanel();
+            });
+
+            missionOptionsEl.appendChild(btn);
+          });
+        } else {
+          missionOptionsLabelEl.textContent = isStamped
+            ? "Diálogo completado · Respuestas de cierre del turno 2:"
+            : "Turno 2 · Elige una respuesta rápida de cierre para ganar el sello:";
+
+          zone.turn2Options.forEach((opt) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "option-btn";
+            btn.setAttribute("aria-pressed", String(chosenTurn2Id === opt.id));
+            btn.setAttribute("aria-label", `Opción de cierre turno 2: ${opt.text}`);
+            btn.textContent = opt.text;
+            btn.disabled = isStamped;
+
+            btn.addEventListener("click", () => {
+              if (isStamped) return;
+              state.selectedTurn2ByZone[zone.id] = opt.id;
+              if (opt.quality === "optimal") {
+                state.visitedIds.add(zone.id);
+                state.stampedIds.add(zone.id);
+                triggerUnlockBanner(zone);
+                setFeedback(opt.supportive, "ok");
+                renderCounters();
+                renderRouteBar();
+                renderMapNodes();
+                renderZoneButtons();
+                renderMissionPanel();
+              } else {
+                setFeedback(opt.supportive, "warn");
+                renderMissionPanel();
+              }
+            });
+
+            missionOptionsEl.appendChild(btn);
+          });
+        }
+
+        if (isStamped) {
+          btnStampEl.textContent = "Sello completado ✓";
+          btnStampEl.disabled = true;
+        } else if (isTurn1Passed) {
+          btnStampEl.textContent = "Completa el turno 2 para sellar";
+          btnStampEl.disabled = false;
+        } else {
+          btnStampEl.textContent = "Completa los 2 turnos para sellar";
+          btnStampEl.disabled = false;
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         RENDERIZADO DEL MAPA, BOTONES DE ZONA Y PASAPORTE
+         ------------------------------------------------------------------- */
+      function renderMapNodes() {
+        if (!svgNodesGroup) return;
+        svgNodesGroup.innerHTML = "";
+
+        const fillByStatus = {
+          pendiente: "#FF8A4C",
+          visitada: "#38BDF8",
+          completada: "#34D399"
+        };
+
+        zones.forEach((zone) => {
+          const status = getZoneStatus(zone.id);
+          const isSelected = zone.id === state.selectedZoneId;
+          const color = fillByStatus[status] || "#FF8A4C";
+
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.style.cursor = "pointer";
+          g.setAttribute("role", "button");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("aria-label", `${zone.num}. ${zone.name} (${status})`);
+
+          if (isSelected) {
+            const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            halo.setAttribute("class", "svg-active-halo");
+            halo.setAttribute("cx", String(zone.x));
+            halo.setAttribute("cy", String(zone.y));
+            halo.setAttribute("r", "34");
+            halo.setAttribute("fill", "none");
+            halo.setAttribute("stroke", "#38BDF8");
+            halo.setAttribute("stroke-width", "3");
+            halo.setAttribute("stroke-dasharray", "6 4");
+            g.appendChild(halo);
+          }
+
+          const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          circle.setAttribute("cx", String(zone.x));
+          circle.setAttribute("cy", String(zone.y));
+          circle.setAttribute("r", "24");
+          circle.setAttribute("fill", "#110D1F");
+          circle.setAttribute("stroke", color);
+          circle.setAttribute("stroke-width", "4");
+          g.appendChild(circle);
+
+          const numText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          numText.setAttribute("x", String(zone.x));
+          numText.setAttribute("y", String(zone.y + 6));
+          numText.setAttribute("text-anchor", "middle");
+          numText.setAttribute("fill", "#F8FAFC");
+          numText.setAttribute("font-size", "16");
+          numText.setAttribute("font-weight", "800");
+          numText.textContent = status === "completada" ? "✓" : String(zone.num);
+          g.appendChild(numText);
+
+          const labelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          labelText.setAttribute("x", String(zone.x));
+          labelText.setAttribute("y", String(zone.y + 48));
+          labelText.setAttribute("text-anchor", "middle");
+          labelText.setAttribute("fill", "#CBD5E1");
+          labelText.setAttribute("font-size", "13");
+          labelText.setAttribute("font-weight", "700");
+          labelText.textContent = zone.name;
+          g.appendChild(labelText);
+
+          const activate = () => selectZone(zone.id);
+          g.addEventListener("click", activate);
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              activate();
+            }
+          });
+
+          svgNodesGroup.appendChild(g);
+        });
+      }
+
+      function renderZoneButtons() {
+        zoneButtonsContainer.innerHTML = "";
+
+        zones.forEach((zone) => {
+          const isSelected = zone.id === state.selectedZoneId;
+          const status = getZoneStatus(zone.id);
+
+          const statusLabelMap = {
+            pendiente: "Pendiente",
+            visitada: "Visitada",
+            completada: "Completada"
+          };
+          const statusClassMap = {
+            pendiente: "",
+            visitada: "is-visited",
+            completada: "is-stamped"
+          };
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zone-btn";
+          btn.setAttribute("aria-pressed", String(isSelected));
+          btn.setAttribute("aria-label", `${zone.name}, ${statusLabelMap[status]}`);
+          btn.innerHTML = `
+            <span>${zone.num}. ${zone.name}</span>
+            <span class="stamp-dot ${statusClassMap[status]}">
+              ${statusLabelMap[status]}
+            </span>
+          `;
+
+          btn.addEventListener("click", () => selectZone(zone.id));
+          zoneButtonsContainer.appendChild(btn);
+        });
+      }
+
+      function renderCounters() {
+        const count = state.stampedIds.size;
+        stampCounterEl.textContent = `${count} / ${zones.length}`;
+        passportCounterEl.textContent = `${count} / ${zones.length} sellos`;
+      }
+
+      function renderPassport() {
+        renderCounters();
+        passportStampsContainer.innerHTML = "";
+
+        const count = state.stampedIds.size;
+        if (count === zones.length) {
+          passportMessageEl.textContent =
+            "¡Ruta completada! Has reunido los 5 sellos del barrio sin penalizaciones.";
+        } else if (count > 0) {
+          passportMessageEl.textContent = `Llevas ${count} de ${zones.length} sellos. Puedes volver al mapa cuando quieras.`;
+        } else {
+          passportMessageEl.textContent =
+            "Aún no has marcado sellos en esta ronda. Entra al mapa para empezar.";
+        }
+
+        zones.forEach((zone) => {
+          const status = getZoneStatus(zone.id);
+          const isStamped = status === "completada";
+          const statusText =
+            status === "completada"
+              ? "✓ Sello desbloqueado"
+              : status === "visitada"
+              ? "Visitada · Sin sello"
+              : "Pendiente";
+
+          const card = document.createElement("article");
+          card.className = `stamp-card ${isStamped ? "is-stamped" : ""}`;
+          card.innerHTML = `
+            <span class="stamp-status">${statusText}</span>
+            <h3>${zone.num}. ${zone.name}</h3>
+            <p>${zone.missionLabel} (${zone.level})</p>
+          `;
+          passportStampsContainer.appendChild(card);
+        });
+      }
+
+      function selectZone(zoneId) {
+        if (zoneId !== state.selectedZoneId) {
+          clearUnlockBanner();
+        }
+        state.selectedZoneId = zoneId;
+        state.visitedIds.add(zoneId);
+        setFeedback("", "ok");
+        renderCounters();
+        renderRouteBar();
+        renderMapNodes();
+        renderZoneButtons();
+        renderMissionPanel();
+      }
+
+      function stampCurrentZone() {
+        const zone = getZoneById(state.selectedZoneId);
+        if (state.stampedIds.has(zone.id)) {
+          setFeedback(`La zona ${zone.name} ya tiene su sello completado.`, "ok");
+          return;
+        }
+
+        if (!state.turn1PassedIds.has(zone.id)) {
+          if (zone.mode === "builder") {
+            const current = state.builderSelectionByZone[zone.id] || [];
+            if (current.length === 0) {
+              setFeedback(
+                "Respuesta vacía: toca los bloques para construir la frase y pulsa «Comprobar frase» antes de pasar al cierre.",
+                "warn"
+              );
+            } else {
+              setFeedback(
+                "Aún estás en el turno 1: completa los bloques y pulsa «Comprobar frase» para recibir la réplica y desbloquear el turno 2.",
+                "info"
+              );
+            }
+            return;
+          }
+
+          const chosenId = state.selectedOptionByZone[zone.id];
+          if (!chosenId) {
+            setFeedback(
+              "Respuesta vacía: completa el turno 1 eligiendo una opción (sin penalización) antes de pasar al cierre.",
+              "warn"
+            );
+          } else {
+            setFeedback(
+              "Aún estás en el turno 1: prueba la opción más adecuada para recibir la réplica del personaje y desbloquear el turno 2.",
+              "info"
+            );
+          }
+          return;
+        }
+
+        const chosenTurn2Id = state.selectedTurn2ByZone[zone.id];
+        const chosenTurn2 = zone.turn2Options.find((o) => o.id === chosenTurn2Id);
+        if (!chosenTurn2 || chosenTurn2.quality !== "optimal") {
+          setFeedback(
+            "Te falta completar el turno 2: lee la réplica del personaje y elige la opción de cierre que confirma el detalle para ganar el sello.",
+            "warn"
+          );
+          return;
+        }
+
+        state.visitedIds.add(zone.id);
+        state.stampedIds.add(zone.id);
+        triggerUnlockBanner(zone);
+        setFeedback(`Sello añadido en ${zone.name} (${zone.missionLabel}).`, "ok");
+        renderCounters();
+        renderRouteBar();
+        renderMapNodes();
+        renderZoneButtons();
+        renderMissionPanel();
+      }
+
+      function startNewRound() {
+        clearUnlockBanner();
+        zones = buildRoundZones(true);
+        state.turn1PassedIds.clear();
+        state.stampedIds.clear();
+        state.selectedOptionByZone = {};
+        state.builderSelectionByZone = {};
+        state.selectedTurn2ByZone = {};
+        state.selectedZoneId = zones[0].id;
+        state.visitedIds = new Set([zones[0].id]);
+        setFeedback("Nueva ronda lista: zonas, bloques y opciones de ambos turnos barajados.", "info");
+        renderCounters();
+        renderRouteBar();
+        renderMapNodes();
+        renderZoneButtons();
+        renderMissionPanel();
+        renderPassport();
+        setView("mapa");
+      }
+
+      /* -------------------------------------------------------------------
+         EVENTOS INICIALES
+         ------------------------------------------------------------------- */
+      navButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-go");
+          setView(target);
+        });
+      });
+
+      document.getElementById("btn-start").addEventListener("click", () => {
+        setView("mapa");
+      });
+
+      btnStampEl.addEventListener("click", stampCurrentZone);
+      document.getElementById("btn-new-round").addEventListener("click", startNewRound);
+
+      /* Atajos de teclado en el estado Mapa (1-5 zonas, S para sellar) */
+      document.addEventListener("keydown", (event) => {
+        if (state.view !== "mapa") return;
+        const tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+        if (event.key >= "1" && event.key <= String(zones.length)) {
+          const idx = Number(event.key) - 1;
+          if (zones[idx]) {
+            selectZone(zones[idx].id);
+          }
+        } else if (
+          event.key.toLowerCase() === "s" &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          stampCurrentZone();
+        }
+      });
+
+      /* Inicialización */
+      renderCounters();
+      renderRouteBar();
+      renderMapNodes();
+      renderZoneButtons();
+      renderMissionPanel();
+      renderPassport();
+    })();
+  </script>
+</body>
+</html>
